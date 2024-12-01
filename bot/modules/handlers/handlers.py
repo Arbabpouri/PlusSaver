@@ -11,7 +11,7 @@ from asyncio import sleep
 import logging
 import os
 
-from modules.downloaders import Youtube, SoundCloud, Instagram, MediaDownloaded, Pinterest, TikTok, InstagramV2
+from modules.downloaders import Youtube, SoundCloud, Instagram, MediaDownloaded, Pinterest, TikTok, InstagramV2, InstagramV3
 from modules.downloaders.shcemas import MediasDownloaded, MediaDownloaded
 from config import Strings, BotConfig
 from modules.handlers.buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
@@ -53,14 +53,13 @@ async def send_media(event, medias: MediaDownloaded | MediasDownloaded) -> None:
                 try:
                     media_saved = await client.send_message(PeerChannel(BotConfig.MEDIAS_CHANNEL_ID), message=media_sended)
                     with Session(engine) as session:
-                        media_save = Media(media_downloaded_url=str(event.message.message), message_id=media_saved.id, channel_id=int(BotConfig.MEDIAS_CHANNEL_ID))
+                        media_save = Media(media_downloaded_url=str(event.message.message), message_id=int(media_saved.id), channel_id=int(BotConfig.MEDIAS_CHANNEL_ID))
                         session.add(media_save)
                         session.commit()
-                        session.refresh(media_saved)
+                        session.refresh(media_save)
                 except Exception as e:
                     print(e)
                 
-            
             except Exception as e:
                 print("Error in send_media, error :", e)
         
@@ -77,6 +76,7 @@ async def send_media(event, medias: MediaDownloaded | MediasDownloaded) -> None:
         
         elif media.RESULT is None:
             await event.reply(Strings.MEDIA_NOT_FOUND)
+
 
 
 async def check_and_send_media_from_db(event, url: str) -> bool:
@@ -429,7 +429,8 @@ class NewMessageHandlers(HandlerBase):
             if not await check_and_send_media_from_db(event, url):
                 
                 # instagram_client = Instagram(url)
-                instagram_client = InstagramV2(url)
+                # instagram_client = InstagramV2(url)
+                instagram_client = InstagramV3(url)
                 medias = await instagram_client.download_media()
                 await send_media(event, medias)
             

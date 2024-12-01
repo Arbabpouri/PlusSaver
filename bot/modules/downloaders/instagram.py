@@ -1,7 +1,10 @@
+import html.parser
 import aiohttp
 import json
+import re
 from asyncio import sleep
 from uuid import uuid4
+import html
 from .shcemas import MediaDownloaded, MediasDownloaded
 from .base import BaseDownloader
 
@@ -109,4 +112,70 @@ class InstagramV2(BaseDownloader):
                         return medias
         
         return MediaDownloaded(RESULT=None)
+
+
+class InstagramV3(BaseDownloader):
+
+    def __init__(self, url):
+        super().__init__(url)
+        self.__url = url
+        self.__api_url = "https://savevideo.to/api/ajaxSearch"
+        self.__pattern = r'<a href="(.*?)" class="abutton is-success is-fullwidth  btn-premium mt-3" rel="nofollow" title="Download Video"'
+    
+        self.__data = {
+            'k_exp': '1731150262',
+            'k_token': '4f77b8698915bd674ecc440824a91d3810a774344d73144730e341e779a22dd8',
+            'q': self.__url,
+            't': 'media',
+            'lang': 'en',
+            'v': 'v2'
+        }
+
+        self.__headers = {
+
+        }
+
+    async def download_media(self) -> MediasDownloaded:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(url=self.__api_url, data=self.__data, headers=self.__headers) as response:
+
+                if response.status != 200:
+                    return MediaDownloaded(RESULT=False)                
+
+                if result := await response.json():
+
+                    result = result.get('data')
+                                                        
+                    urls = re.findall(self.__pattern, result)
+
+                    if not urls:
+                        return MediaDownloaded(RESULT=None)
                     
+                    medias = MediasDownloaded()
+                    medias.MEDIAS = []
+                    
+                    for media in urls:
+
+                        async with session.get(media) as m:
+
+                            ext = m.headers.get('content-type').split("/")[-1]
+                            path = f"{self.save_video_path}/{uuid4()}.{ext}"
+
+                            with open(path, "wb") as file:
+                                file.write(await m.read())
+
+                            media_obj = MediaDownloaded(
+                                MEDIA=path,
+                                TITLE="Instagram Media",
+                                CAPTION=None,
+                                RESULT=True
+                            )
+
+                            medias.MEDIAS.append(media_obj)
+                                                    
+                        return medias
+        
+        return MediaDownloaded(RESULT=None)
+                
+
+    
