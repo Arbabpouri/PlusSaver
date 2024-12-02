@@ -150,7 +150,7 @@ class InstagramV3(BaseDownloader):
 
                     if not urls:
                         return MediaDownloaded(RESULT=None)
-                    
+                                        
                     medias = MediasDownloaded()
                     medias.MEDIAS = []
                     
@@ -172,7 +172,8 @@ class InstagramV3(BaseDownloader):
                             )
 
                             medias.MEDIAS.append(media_obj)
-                                                    
+                    
+                    if medias.MEDIAS:                            
                         return medias
         
         return MediaDownloaded(RESULT=None)
