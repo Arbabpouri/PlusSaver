@@ -6,7 +6,7 @@ from telethon.tl.functions.channels import GetFullChannelRequest, GetParticipant
 from telethon.errors.rpcerrorlist import UserNotParticipantError, ChatAdminRequiredError, ChannelPrivateError, UserIsBlockedError, WebpageCurlFailedError, WebpageMediaEmptyError, MediaEmptyError
 from abc import ABC, abstractmethod
 from re import match
-from typing import Iterable, Any
+from typing import Iterable, Any, Optional
 from asyncio import sleep
 import logging
 import os
@@ -25,7 +25,7 @@ logging.basicConfig(filename="log.txt", filemode="a",format='%(asctime)s - %(nam
 logger = logging.getLogger(__name__)
 
 
-async def send_media(event, medias: MediaDownloaded | MediasDownloaded) -> None:
+async def send_media(medias: MediaDownloaded | MediasDownloaded, chat_id, url_sended: str, reply_to: int, yt_inst_is_music: Optional[bool] = False) -> None:
     
     if isinstance(medias, MediaDownloaded):
         medias = MediasDownloaded(MEDIAS=[medias])
@@ -34,29 +34,39 @@ async def send_media(event, medias: MediaDownloaded | MediasDownloaded) -> None:
         if media.RESULT is True:
                 
             try:
-                
+
+                if yt_inst_is_music:
+                    url_sended = f"music-{url_sended}"
+
                 try:
-                    message = await client.send_message(event.chat_id, Strings.UPLOADING)
-                    media_sended = await client.send_file(event.chat_id, file=media.MEDIA, caption=Strings.media_geted(media.TITLE, media.CAPTION), reply_to=event.id)
-                
+
+                    message = await client.send_message(chat_id, Strings.UPLOADING)
+                    media_sended = await client.send_file(chat_id, file=media.MEDIA, caption=Strings.media_geted(media.TITLE, media.CAPTION), reply_to=reply_to)
+
                 except MediaCaptionTooLongError:
-                    media_sended = await client.send_file(event.chat_id, file=media.MEDIA, reply_to=event.id)
-                    await client.send_message(event.chat_id, message=Strings.media_geted(media.TITLE, media.CAPTION), reply_to=media_sended.id)
+
+                    media_sended = await client.send_file(chat_id, file=media.MEDIA, reply_to=reply_to)
+                    await client.send_message(chat_id, message=Strings.media_geted(media.TITLE, media.CAPTION), reply_to=media_sended.id)
                 
                 except (WebpageCurlFailedError, WebpageMediaEmptyError, MediaEmptyError):
-                    await client.send_message(event.chat_id, message=Strings.media_geted(media.TITLE, media.CAPTION, download_url=media.MEDIA), reply_to=event.id, link_preview=False)
+
+                    await client.send_message(chat_id, message=Strings.media_geted(media.TITLE, media.CAPTION, download_url=media.MEDIA), reply_to=reply_to, link_preview=False)
                     await message.delete()
                     return
                 
                 await message.delete()
                 
                 try:
+
                     media_saved = await client.send_message(PeerChannel(BotConfig.MEDIAS_CHANNEL_ID), message=media_sended)
+
                     with Session(engine) as session:
-                        media_save = Media(media_downloaded_url=str(event.message.message), message_id=int(media_saved.id), channel_id=int(BotConfig.MEDIAS_CHANNEL_ID))
+                        
+                        media_save = Media(media_downloaded_url=url_sended, message_id=int(media_saved.id), channel_id=int(BotConfig.MEDIAS_CHANNEL_ID))
                         session.add(media_save)
                         session.commit()
                         session.refresh(media_save)
+
                 except Exception as e:
                     print(e)
                 
@@ -72,16 +82,22 @@ async def send_media(event, medias: MediaDownloaded | MediasDownloaded) -> None:
             await sleep(0.5)
             
         elif media.RESULT is False:
-            await event.reply(Strings.MEDIA_GET_ERROR)
+            await client.send_message(chat_id, Strings.MEDIA_GET_ERROR, reply_to=reply_to)
         
         elif media.RESULT is None:
-            await event.reply(Strings.MEDIA_NOT_FOUND)
+            await client.send_message(chat_id, Strings.MEDIA_NOT_FOUND, reply_to=reply_to)
 
 
 
-async def check_and_send_media_from_db(event, url: str) -> bool:
+async def check_and_send_media_from_db(url: str, chat_id, reply_to: int, yt_inst_is_music: Optional[bool] = False) -> bool:
+
     with Session(engine) as session:
+        
+        if yt_inst_is_music:
+            url = f"music-{url}"
+
         medias = session.query(Media).filter_by(media_downloaded_url=str(url)).all()
+
         if not medias:
             return False
         
@@ -95,9 +111,9 @@ async def check_and_send_media_from_db(event, url: str) -> bool:
                 )
                 
                 await client.send_message(
-                    entity=event.chat_id,
+                    entity=chat_id,
                     message=message,
-                    reply_to=event.id
+                    reply_to=reply_to
                 )
             
             except Exception as e:
@@ -227,6 +243,27 @@ class CallBackQueryHandlers(HandlerBase):
                 case InlineButtonsData.JOINED_IN_CHANNEL:
                     await event.delete()
                     await client.send_message(event.chat_id, Strings.START_MENU)
+
+                case data if data in (InlineButtonsData.DOWNLOAD_YT_MUSIC, InlineButtonsData.DOWNLOAD_YT_VIDEO):
+
+                    get_message = await event.get_message()
+                    
+                    find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
+                    url = find_url.message
+                    
+
+                    message = await event.edit(Strings.PLEASE_WAIT)
+                    is_video = True if data == InlineButtonsData.DOWNLOAD_YT_VIDEO else False                    
+            
+                    if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
+                        
+                        youtube_client = Youtube(url)
+
+                        media = await youtube_client.download_media(is_video=is_video)
+                        await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
+                    
+                    await message.delete()
+
 
         except Exception as e:
             print(e)
@@ -426,37 +463,29 @@ class NewMessageHandlers(HandlerBase):
             
             message = await event.reply(Strings.PLEASE_WAIT)
             
-            if not await check_and_send_media_from_db(event, url):
+            if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
                 
                 # instagram_client = Instagram(url)
                 # instagram_client = InstagramV2(url)
                 instagram_client = InstagramV3(url)
                 medias = await instagram_client.download_media()
-                await send_media(event, medias)
+                await send_media(medias=medias, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
                                 
         elif match.is_youtube:
             
-            message = await event.reply(Strings.PLEASE_WAIT)
-            
-            if not await check_and_send_media_from_db(event, url):
-                
-                youtube_client = Youtube(url)
-                video = await youtube_client.download_video()
-                await send_media(event, video)
-            
-            await message.delete()
+            await event.reply(Strings.SELECT, buttons=InlineButtons.YT_DL_SELECT)
                     
         elif match.is_soundcloud:
             
             message = await event.reply(Strings.PLEASE_WAIT)
             
-            if not await check_and_send_media_from_db(event, url):
+            if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
                 
                 soundcloud_client = SoundCloud(url)
                 music = await soundcloud_client.download_music()
-                await send_media(event, music)
+                await send_media(medias=music, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
 
@@ -466,22 +495,23 @@ class NewMessageHandlers(HandlerBase):
         elif match.is_tiktok:            
             message = await event.reply(Strings.PLEASE_WAIT)
             
-            if not await check_and_send_media_from_db(event, url):
+            if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
                 
                 tiktok_client = TikTok(url)
                 video = await tiktok_client.download_post()
-                await send_media(event, video)
+                await send_media(medias=video, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
 
         elif match.is_pinterest:
+
             message = await event.reply(Strings.PLEASE_WAIT)
-            
-            if not await check_and_send_media_from_db(event, url):
+
+            if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
                 
                 pinterest_client = Pinterest(url)
-                image = await pinterest_client.download_image()
-                await send_media(event, image)
+                media = await pinterest_client.download_image()
+                await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
 

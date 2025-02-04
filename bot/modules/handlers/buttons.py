@@ -18,24 +18,6 @@ class TextButtonsString:
 class TextButtons:
     pass
 
-    # START_MENU = (
-        
-    #     (
-    #         Button.text(text=TextButtonsString.MY_ACCOUNT, resize=True, single_use=True),
-    #         # Button.text(text=TextButtonsString.WITHDRAW, resize=True, single_use=True),
-    #     ),
-    #     (
-    #         Button.text(text=TextButtonsString.DEPOSIT_PANEL, resize=True, single_use=True),
-    #     ),
-    #     (
-    #         Button.text(text=TextButtonsString.HELP, resize=True, single_use=False),
-    #         Button.text(text=TextButtonsString.RULES, resize=True, single_use=True),
-    #     ),
-    #     (
-    #         Button.text(text=TextButtonsString.CONTACT_US, resize=True, single_use=False),
-    #     ),
-    # )
-
 
 # endregion
 
@@ -63,8 +45,8 @@ class InlineButtonsData:
     CHANGE_TRUST_CHANNEL = "CHANGE_TRUST_CHANNEL"
     JOINED_IN_CHANNEL = "JOINED_CHANNEL"
     BACK_TO_ADMIN = "BACK_TO_ADMIN"
-    DONWLOAD_RESOLUTION = "DONWLOAD_RESOLUTION_"
-    download_resulotion = lambda resolution: f"{InlineButtonsData.DONWLOAD_RESOLUTION}{resolution}"
+    DOWNLOAD_YT_MUSIC = "DOWNLOAD_YT_MUSIC"
+    DOWNLOAD_YT_VIDEO = "DOWNLOAD_YT_VIDEO"
     delete_channel = lambda channel_id: f"{InlineButtonsData.DELETE_CHANNEL}{channel_id}"
     
 
@@ -90,10 +72,9 @@ class InlineButtonString:
     CHANGE_TRUST_CHANNEL = "⚙️| تغییر کانال اعتماد"
     JOINED_IN_CHANNEL = "تایید عضویت ✅"
     BACK_TO_ADMIN = "📍 | بازگشت"
-    MUSIC = "- Music"
+    MUSIC = "🎶 - Music - 🎶"
+    VIDEO = "📽 - Video - 📽"
     
-    resolution = lambda resolution: f"V {resolution}"
-
 
 class InlineButtons:
 
@@ -165,6 +146,16 @@ class InlineButtons:
         Button.inline(text=InlineButtonString.JOINED_IN_CHANNEL, data=InlineButtonsData.JOINED_IN_CHANNEL),
     )
 
+
+    YT_DL_SELECT = (
+        (
+            Button.inline(text=InlineButtonString.VIDEO, data=InlineButtonsData.DOWNLOAD_YT_VIDEO),
+        ),
+        (
+            Button.inline(text=InlineButtonString.MUSIC, data=InlineButtonsData.DOWNLOAD_YT_MUSIC),
+        )
+    )
+
     @staticmethod
     def channels_panel(channels: Iterable[Channel]) -> List[Tuple[Channel]]:
         
@@ -187,18 +178,6 @@ class InlineButtons:
 
         return buttons
         
-        
-    @staticmethod
-    def select_resolution() -> List[Tuple[Button]]:
-        """This function for select video resolutions or music
-
-        Returns:
-            List[Tuple[Button]]: a list from telethon buttons
-        """
-        buttons = []
-        
-        
-        return buttons
 
 # endregion
 
