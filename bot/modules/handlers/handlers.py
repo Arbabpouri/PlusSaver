@@ -11,7 +11,7 @@ from asyncio import sleep
 import logging
 import os
 
-from modules.downloaders import Youtube, SoundCloud, Instagram, MediaDownloaded, Pinterest, TikTok, InstagramV2, InstagramV3
+from modules.downloaders import Youtube, SoundCloud, Instagram, MediaDownloaded, Pinterest, TikTok, InstagramV2, InstagramV3, Spotify
 from modules.downloaders.shcemas import MediasDownloaded, MediaDownloaded
 from config import Strings, BotConfig
 from modules.handlers.buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
@@ -68,7 +68,7 @@ async def send_media(medias: MediaDownloaded | MediasDownloaded, chat_id, url_se
                         session.refresh(media_save)
 
                 except Exception as e:
-                    print(e)
+                    print("error in save media to db : ", e)
                 
             except Exception as e:
                 print("Error in send_media, error :", e)
@@ -77,7 +77,7 @@ async def send_media(medias: MediaDownloaded | MediasDownloaded, chat_id, url_se
                 if os.path.exists(media.MEDIA):
                     os.remove(media.MEDIA)
             except Exception as e:
-                print(e)
+                print("error in delete media from host : ", e)
             
             await sleep(0.5)
             
@@ -490,7 +490,15 @@ class NewMessageHandlers(HandlerBase):
             await message.delete()
 
         elif match.is_spotify:
-            await event.reply(Strings.COMMING_SOON)
+            message = await event.reply(Strings.PLEASE_WAIT)
+                
+            if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
+                
+                spotify_client = Spotify(url)
+                music = await spotify_client.download_track()
+                await send_media(medias=music, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
+            
+            await message.delete()
 
         elif match.is_tiktok:            
             message = await event.reply(Strings.PLEASE_WAIT)
