@@ -9,28 +9,28 @@ from .base import BaseDownloader
 
 class DownloadResponseMedia(BaseModel):
     formatId: int | str | None = None
-    label: str
-    type: str
-    ext: str
+    label: str | None = None
+    type: str | None = None
+    ext: str | None = None
     quality: str | None = None
     width: int | None = None
     height: int | None = None
-    url: str
-    bitrate: int
+    url: str | None = None
+    bitrate: int | None = None
     fps: int | None = None
     audioQuality: str | None = None
     audioSampleRate: str | None = None
-    mimeType: str
-    duration: int
+    mimeType: str | None = None
+    duration: int | None = None
     
     
 class DownloadResponseMedias(BaseModel):
 
     formats: list[DownloadResponseMedia] | None = None
-    thumbnailUrl: str
-    defaultFormatId: int
-    duration: str
-    title: str
+    thumbnailUrl: str | None = None
+    defaultFormatId: int | None = None
+    duration: str | None = None
+    title: str | None = None
 
 
 class Youtube(BaseDownloader):
