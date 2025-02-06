@@ -248,7 +248,7 @@ class CallBackQueryHandlers(HandlerBase):
 
                 case InlineButtonsData.JOINED_IN_CHANNEL:
                     await event.delete()
-                    await client.send_message(event.chat_id, Strings.START_MENU)
+                    await client.send_message(event.chat_id, Strings.START_MENU, buttons=UrlButtons.ADD_TO_GROUP)
 
                 case data if data in (InlineButtonsData.DOWNLOAD_YT_MUSIC, InlineButtonsData.DOWNLOAD_YT_VIDEO):
 
