@@ -450,19 +450,19 @@ class NewMessageHandlers(HandlerBase):
 
             try:
 
-                if not find_user:
+                if not find_user and not event.is_private:
                     await event.reply(Strings.PLEASE_START_BOT_AND_JOIN_CHANNELS)
                     return
-                elif not await check_join(event.sender_id, send_message=True):
+                elif not event.is_private and not await check_join(event.sender_id, send_message=True):
                     await event.reply(Strings.CHECK_PV)
+                    return
+                elif event.is_private and not await check_join(event.sender_id):
                     return
             
             except Exception as e:
 
                 if not event.is_private:
                     await event.reply(Strings.PLEASE_START_BOT_AND_JOIN_CHANNELS)
-                else:
-                    await event.reply(Strings.ERROR)
 
                 print("error in get url, user check : ", e)
                 return
