@@ -3,6 +3,8 @@ from telethon.events import NewMessage, CallbackQuery
 from modules import NewMessageHandlers, CallBackQueryHandlers, client, NewMessageGetInformationsHandlers
 from modules.handlers.rules import *
 from modules.database import defult_data, create_table
+from modules.regexs import Regexs
+
 
 def main():
     
@@ -11,7 +13,7 @@ def main():
     client.add_event_handler(callback=NewMessageGetInformationsHandlers.admin, event=NewMessage(func=get_informations_admin))
     client.add_event_handler(callback=NewMessageHandlers.user, event=NewMessage(func=user_move_text))
     client.add_event_handler(callback=NewMessageHandlers.admin, event=NewMessage(func=admin_move_text))
-    client.add_event_handler(callback=NewMessageHandlers.get_url, event=NewMessage(incoming=True))
+    client.add_event_handler(callback=NewMessageHandlers.get_url, event=NewMessage(incoming=True, func=lambda e: Regexs(e.message.message).check_all))
     client.add_event_handler(callback=CallBackQueryHandlers.user, event=CallbackQuery(func=user_move_inline))
     client.add_event_handler(callback=CallBackQueryHandlers.admin, event=CallbackQuery(func=admin_move_inline))
     

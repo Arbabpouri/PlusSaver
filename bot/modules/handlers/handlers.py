@@ -88,7 +88,6 @@ async def send_media(medias: MediaDownloaded | MediasDownloaded, chat_id, url_se
             await client.send_message(chat_id, Strings.MEDIA_NOT_FOUND, reply_to=reply_to)
 
 
-
 async def check_and_send_media_from_db(url: str, chat_id, reply_to: int, yt_inst_is_music: Optional[bool] = False) -> bool:
 
     with Session(engine) as session:
@@ -125,7 +124,8 @@ async def check_and_send_media_from_db(url: str, chat_id, reply_to: int, yt_inst
         return True
 
 
-async def check_join(user_id: int) -> bool:
+async def check_join(user_id: int, send_message: Optional[bool] = False) -> bool:
+    "return : yek list az button ha baraya channel haye delete shode ast"
 
     with Session(engine) as session:
         channels = session.query(Channel).all()
@@ -160,18 +160,23 @@ async def check_join(user_id: int) -> bool:
                 await client.send_message((BotConfig.CREATOR_USER_ID), message=Strings.channel_deleted(channel))
             except Exception as e:
                 print(e)
-        if not_joined:
-            await client.send_message(PeerUser(user_id), Strings.JOIN_TO_CHANNELS, buttons=UrlButtons.channels_locked(not_joined))
+        
+        if not not_joined:
+            return True
+
+        try:
+            if send_message and not_joined:
+                await client.send_message(PeerUser(user_id), Strings.JOIN_TO_CHANNELS, buttons=UrlButtons.channels_locked(not_joined))
+        except Exception as e:
+            print("error in send message for join channel : ". e)
+        finally:
             return False
-        return True
 
 
 # function for add new users if not database
-async def add_user(user_id: int) -> bool:
+async def add_user(user_id: int) -> None:
     
     with Session(engine) as session:
-
-        is_joined = await check_join(user_id)
 
         user = session.query(User).filter_by(user_id=int(user_id)).first()
 
@@ -181,11 +186,7 @@ async def add_user(user_id: int) -> bool:
 
             session.add(user)
             session.commit()
-
-        if is_joined:
-            return True
-        return False
-               
+     
 
 # del user from step
 def del_step(user_id: int) -> bool:
@@ -235,7 +236,12 @@ class CallBackQueryHandlers(HandlerBase):
 
             data = str(event.data.decode())
 
-            if not await add_user(event.sender_id):
+            await add_user(event.sender_id)
+
+            if not await check_join(event.sender_id, send_message=True):
+                if data == InlineButtonsData.JOINED_IN_CHANNEL:
+                    await event.delete()
+
                 return
         
             match (data):
@@ -377,12 +383,14 @@ class NewMessageHandlers(HandlerBase):
 
             text = str(event.message.message)
 
-            if not await add_user(event.sender_id):
-                return            
-            
+            await add_user(event.sender_id)
+
+            if not await check_join(event.sender_id, send_message=True):
+                print(await check_join(event.sender_id, send_message=True))
+                return
+                
             match (text):
                 
-
                 case TextButtonsString.START_COMMAND:
                     del_step(event.sender_id)
                     await client.send_message(event.chat_id, Strings.START_MENU, buttons=UrlButtons.ADD_TO_GROUP)
@@ -436,27 +444,32 @@ class NewMessageHandlers(HandlerBase):
 
     @staticmethod
     async def get_url(event: Message) -> None:
-        
-        url = str(event.message.message)
 
-        match = Regexs(url=url)
-        
-        if not match.check_all:
-            return
-        
-        try:
-        
-            if not await check_join(event.sender_id):
-                await event.reply(Strings.CHECK_PV)
+        with Session(engine) as session:
+
+            find_user = session.query(User).filter_by(user_id=event.sender_id).first()
+
+            try:
+
+                if not find_user:
+                    await event.reply(Strings.PLEASE_START_BOT_AND_JOIN_CHANNELS)
+                    return
+                elif not await check_join(event.sender_id, send_message=True):
+                    await event.reply(Strings.CHECK_PV)
+                    return
+            
+            except Exception as e:
+
+                if not event.is_private:
+                    await event.reply(Strings.PLEASE_START_BOT_AND_JOIN_CHANNELS)
+                else:
+                    await event.reply(Strings.ERROR)
+
+                print("error in get url, user check : ", e)
                 return
 
-        except UserIsBlockedError:
-            
-            await event.reply(Strings.PLEASE_START_BOT_AND_JOIN_CHANNELS)
-            return
-        
-        except Exception as e:
-            print(e)
+        url = str(event.message.message)
+        match = Regexs(url=url)
 
 
         if match.is_instagram:
