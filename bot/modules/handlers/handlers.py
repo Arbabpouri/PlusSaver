@@ -386,7 +386,6 @@ class NewMessageHandlers(HandlerBase):
             await add_user(event.sender_id)
 
             if not await check_join(event.sender_id, send_message=True):
-                print(await check_join(event.sender_id, send_message=True))
                 return
                 
             match (text):
