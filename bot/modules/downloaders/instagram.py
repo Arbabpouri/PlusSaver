@@ -187,6 +187,8 @@ class InstagramV3(BaseDownloader):
 
                 medias.MEDIAS.remove(media)
 
+                print("error in download instagram music : ", e)
+
         return medias
 
 
@@ -204,7 +206,7 @@ class InstagramV3(BaseDownloader):
                     result = result.get('data')
                                                         
                     urls = re.findall(self.__vid_pattern, result)
-                    
+
                     if not download_music:
                         urls += list(map(lambda x: x[1], re.findall(self.__img_pattern, result)))
 
