@@ -38,14 +38,17 @@ class Strings:
     DONATE = f"❤ come to my pv {TextButtonsString.CONTACT_US_COMMAND}"
     
     
-    MEDIA_NOT_FOUND = "❌🔍 Media Not Found . . ."
-    MEDIA_GET_ERROR = "❌ Error - ♻️ Try Again"
+    MEDIA_NOT_FOUND = "❌🔍 محتوایی پیدا نشد"
+    MEDIA_GET_ERROR = "❌ مشکلی به وجود آمد, چند لحظه دیگر امتحان کنید"
     MEDIA_GETED = "✅ Media Downloaded"
-    UPLOADING = "📤 Uploading . . ."
-    DOWNLOADING = "📥 Downloading . . ."
-    PLEASE_WAIT = "⏳ Please Wait . . ."
+    UPLOADING = "📤"
+    DOWNLOADING = "📥"
+    PLEASE_WAIT = "⏳"
     COMMING_SOON = "⁉️ Comming Soon . . .♻️"
-    SELECT = "👇 Select an item ..."
+    SELECT = "👇 یک مورد را انتخاب کنید"
+    BAD_LINK = (
+        "❌ لینک ارسالی اشتباه است, لطفا لینک یکی از پلتفرام هایی که ربات دارد را ارسال کنید, برای مشاهده پلتفرم های ربات از دستور /help استفاده کنید"
+    )
     PLEASE_START_BOT_AND_JOIN_CHANNELS = (
         "**✨ Hello dear friend! ✨**\n\n"
 
@@ -78,8 +81,9 @@ class Strings:
         if download_url:
             text += f"🔍 -> Download Media [Download Media]({download_url})! <- 🔍\n"
         text += (
-            f"📌 - Title : {title}\n\n"
+            f"📌 - Title : {title}\n"
             f"📌 - caption : {caption}\n\n"
+            f"🤖 Downloaded By [{BotConfig.BOT_USERNAME}](https://t.me/{BotConfig.BOT_USERNAME})"
         )
         return text
 
