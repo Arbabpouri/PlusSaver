@@ -152,6 +152,9 @@ class InstagramV3(BaseDownloader):
         for media in medias.MEDIAS[:]:
 
             try:
+
+                if not media.RESULT:
+                    continue
             
                 if media.MEDIA.endswith('mp4'):
 
