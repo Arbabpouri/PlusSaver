@@ -66,13 +66,24 @@ class Strings:
     
 
     START_MENU = (
-        "🤖 Hi, I'm a fast downloader of videos and audios from Instagram, TikTok, YouTube, Likee and Pinterest.\n\n"
+        "👋 سلام! به ربات دانلودر ما خوش آمدید! 🎉\n\n"
 
-        "To download, send the video or audio link: 🔻\n\n"
+        "با این ربات می‌توانید به راحتی و به سرعت استوری و پست‌ها را از پلتفرم‌های زیر دانلود کنید:\n\n"
+        
+        "🎥 - یوتیوب | YouTube - 🎥\n"
+        "📸 - اینستاگرام | InstaGram - 📸\n"
+        "🧬 - تیک تاک | TikTok - 🧬\n"
+        "🎧 - سوندکلاد | SoundCloud - 🎧\n"
+        "🎵 - اسپاتیفای | Spotify - 🎵\n"
+        "🌄 - پینترست | Pinterest - 🌄\n\n"
 
-        "(Now I can also upload media in groups, you need me in your group for that)\n\n"
+        "برای شروع، فقط لینک پست یا استوری مورد نظر خود را ارسال کنید و ما بقیه موارد را انجام می‌دهیم! 🚀\n\n"
+
+        "نکته مهم: اگر لینک پست یا استوری برای ربات فرستادید و ربات خطا داد، اون لینک رو دوباره برای ربات بفرستید تا فیلم رو براتون بفرسته ❤️\n\n"
+        
+        "(اکنون می‌توانم رسانه‌ها را در گروه‌ها نیز آپلود کنم، برای آن به من در گروه خود نیاز دارید)\n"
     )
-    
+
     
     @staticmethod
     def media_geted(title: str | None = None, caption: str | None = None, download_url: str = None) -> str:
