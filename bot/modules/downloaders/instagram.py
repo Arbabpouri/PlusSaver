@@ -146,9 +146,7 @@ class InstagramV3(BaseDownloader):
 
         if not medias.MEDIAS:
             return medias
-        
-        music_medias = []
-                
+                        
         for media in medias.MEDIAS[:]:
 
             try:
@@ -206,6 +204,7 @@ class InstagramV3(BaseDownloader):
                     result = result.get('data')
                                                         
                     urls = re.findall(self.__vid_pattern, result)
+                    
                     if not download_music:
                         urls += list(map(lambda x: x[1], re.findall(self.__img_pattern, result)))
 
