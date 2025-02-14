@@ -138,7 +138,8 @@ class InstagramV3(BaseDownloader):
 
 
     async def download_music(self) -> MediasDownloaded:
-        medias: MediasDownloaded = await self.download_video()
+        
+        medias: MediasDownloaded = await self.download_video(True)
         
         if isinstance(medias, MediaDownloaded):
             medias = MediasDownloaded(MEDIAS=[medias])
@@ -188,7 +189,7 @@ class InstagramV3(BaseDownloader):
         return medias
 
 
-    async def download_video(self) -> MediasDownloaded:
+    async def download_video(self, download_music: bool = False) -> MediasDownloaded:
 
         async with aiohttp.ClientSession() as session:
 
@@ -202,7 +203,8 @@ class InstagramV3(BaseDownloader):
                     result = result.get('data')
                                                         
                     urls = re.findall(self.__vid_pattern, result)
-                    urls += list(map(lambda x: x[1], re.findall(self.__img_pattern, result)))
+                    if not download_music:
+                        urls += list(map(lambda x: x[1], re.findall(self.__img_pattern, result)))
 
                     if not urls:
                         return MediaDownloaded(RESULT=None)
