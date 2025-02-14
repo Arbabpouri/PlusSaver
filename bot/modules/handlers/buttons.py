@@ -47,6 +47,8 @@ class InlineButtonsData:
     BACK_TO_ADMIN = "BACK_TO_ADMIN"
     DOWNLOAD_YT_MUSIC = "DOWNLOAD_YT_MUSIC"
     DOWNLOAD_YT_VIDEO = "DOWNLOAD_YT_VIDEO"
+    DOWNLOAD_IG_VIDEO = "DOWNLOAD_IG_VIDEO"
+    DOWNLOAD_IG_MUSIC = "DOWNLOAD_IG_MUSIC"
     delete_channel = lambda channel_id: f"{InlineButtonsData.DELETE_CHANNEL}{channel_id}"
     
 
@@ -146,13 +148,21 @@ class InlineButtons:
         Button.inline(text=InlineButtonString.JOINED_IN_CHANNEL, data=InlineButtonsData.JOINED_IN_CHANNEL),
     )
 
-
     YT_DL_SELECT = (
         (
             Button.inline(text=InlineButtonString.VIDEO, data=InlineButtonsData.DOWNLOAD_YT_VIDEO),
         ),
         (
             Button.inline(text=InlineButtonString.MUSIC, data=InlineButtonsData.DOWNLOAD_YT_MUSIC),
+        )
+    )
+
+    IG_DL_SELECT = (
+        (
+            Button.inline(text=InlineButtonString.VIDEO, data=InlineButtonsData.DOWNLOAD_IG_VIDEO),
+        ),
+        (
+            Button.inline(text=InlineButtonString.MUSIC, data=InlineButtonsData.DOWNLOAD_IG_MUSIC),
         )
     )
 
