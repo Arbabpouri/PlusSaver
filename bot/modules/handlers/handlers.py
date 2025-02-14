@@ -258,48 +258,10 @@ class CallBackQueryHandlers(HandlerBase):
                     await event.delete()
                     await client.send_message(event.chat_id, Strings.START_MENU, buttons=UrlButtons.ADD_TO_GROUP)
 
-                case data if data in (InlineButtonsData.DOWNLOAD_YT_MUSIC, InlineButtonsData.DOWNLOAD_YT_VIDEO):
-
-                    get_message = await event.get_message()
-                    
-                    find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
-                    url = find_url.message
-                    
-
-                    message = await event.edit(Strings.PLEASE_WAIT)
-                    is_video = True if data == InlineButtonsData.DOWNLOAD_YT_VIDEO else False                    
-            
-                    if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
-                        
-                        youtube_client = Youtube(url)
-
-                        media = await youtube_client.download_media(is_video=is_video)
-                        await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
-                    
-                    await message.delete()
-
-                case data if data in (InlineButtonsData.DOWNLOAD_IG_MUSIC, InlineButtonsData.DOWNLOAD_IG_VIDEO):
-
-                    get_message = await event.get_message()
-                    
-                    find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
-                    url = find_url.message
-
-                    message = await event.edit(Strings.PLEASE_WAIT)
-                    is_video = True if data == InlineButtonsData.DOWNLOAD_IG_VIDEO else False
-            
-                    if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
-                        
-                        instagram_client = InstagramV3(url)
-
-                        media = await instagram_client.download_video() if is_video else await instagram_client.download_music()
-                        await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
-                    
-                    await message.delete()
-
 
         except Exception as e:
-            print(e)
+            print("error in callback handler, user : ", e)
+            await event.edit(Strings.ERROR)
 
     @staticmethod
     async def admin(event: CallbackQuery.Event) -> None:
@@ -399,6 +361,81 @@ class CallBackQueryHandlers(HandlerBase):
         
         except Exception as e:
             print(e)
+
+
+    @staticmethod
+    async def select_media(event: CallbackQuery.Event) -> None:
+
+        with Session(engine) as session:
+
+            find_user = session.query(User).filter_by(user_id=event.sender_id).first()
+
+            try:
+
+                if not find_user and not event.is_private:
+                    await event.edit(Strings.PLEASE_START_BOT_AND_JOIN_CHANNELS)
+                    return
+                elif not event.is_private and not await check_join(event.sender_id, send_message=True):
+                    await event.edit(Strings.CHECK_PV)
+                    return
+                elif event.is_private and not await check_join(event.sender_id):
+                    return
+            
+            except Exception as e:
+
+                if not event.is_private:
+                    await event.edit(Strings.PLEASE_START_BOT_AND_JOIN_CHANNELS)
+
+                print("error in get url, user check : ", e)
+                return
+            
+        data = str(event.data.decode())
+
+        try:
+
+            match(data):
+
+                case data if data in (InlineButtonsData.DOWNLOAD_YT_MUSIC, InlineButtonsData.DOWNLOAD_YT_VIDEO):
+
+                    get_message = await event.get_message()
+                    
+                    find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
+                    url = find_url.message
+                    
+
+                    message = await event.edit(Strings.PLEASE_WAIT)
+                    is_video = True if data == InlineButtonsData.DOWNLOAD_YT_VIDEO else False                    
+            
+                    if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
+                        
+                        youtube_client = Youtube(url)
+
+                        media = await youtube_client.download_media(is_video=is_video)
+                        await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
+                    
+                    await message.delete()
+
+                case data if data in (InlineButtonsData.DOWNLOAD_IG_MUSIC, InlineButtonsData.DOWNLOAD_IG_VIDEO):
+
+                    get_message = await event.get_message()
+                    
+                    find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
+                    url = find_url.message
+
+                    message = await event.edit(Strings.PLEASE_WAIT)
+                    is_video = True if data == InlineButtonsData.DOWNLOAD_IG_VIDEO else False
+            
+                    if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
+                        instagram_client = InstagramV3(str(url))
+
+                        media = await instagram_client.download_video() if is_video else await instagram_client.download_music()
+                        await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
+                    
+                    await message.delete()
+        
+        except Exception as e:
+            print("error in callback handler, select media : ", e)
+            await event.edit(Strings.ERROR)
 
 
 class NewMessageHandlers(HandlerBase):

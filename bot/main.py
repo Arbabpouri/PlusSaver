@@ -14,6 +14,7 @@ def main():
     client.add_event_handler(callback=NewMessageHandlers.user, event=NewMessage(func=user_move_text))
     client.add_event_handler(callback=NewMessageHandlers.admin, event=NewMessage(func=admin_move_text))
     client.add_event_handler(callback=NewMessageHandlers.get_url, event=NewMessage(incoming=True, func=lambda e: str(e.message.message).startswith(('http', 'www'))))
+    client.add_event_handler(callback=CallBackQueryHandlers.select_media, event=CallbackQuery())
     client.add_event_handler(callback=CallBackQueryHandlers.user, event=CallbackQuery(func=user_move_inline))
     client.add_event_handler(callback=CallBackQueryHandlers.admin, event=CallbackQuery(func=admin_move_inline))
     

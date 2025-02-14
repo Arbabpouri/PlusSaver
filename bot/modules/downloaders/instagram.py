@@ -120,12 +120,13 @@ class InstagramV3(BaseDownloader):
         super().__init__(url)
         self.__url = url
         self.__api_url = "https://savevideo.to/api/ajaxSearch"
-        self.__pattern = r'<a href="(.*?)" class="abutton is-success is-fullwidth  btn-premium mt-3" rel="nofollow" title="Download Video"'
+        self.__vid_pattern = r'<a href="(.*?)" class="abutton is-success is-fullwidth  btn-premium mt-3" rel="nofollow" title="Download Video"'
+        self.__img_pattern = r'<a id="(.*?)" href="(.*?)" class="abutton is-success is-fullwidth  btn-premium mt-3" rel="nofollow" title="Download Image"'
     
         self.__data = {
             'k_exp': '1731150262',
             'k_token': '4f77b8698915bd674ecc440824a91d3810a774344d73144730e341e779a22dd8',
-            'q': self.__url,
+            'q': str(self.__url),
             't': 'media',
             'lang': 'en',
             'v': 'v2'
@@ -145,24 +146,52 @@ class InstagramV3(BaseDownloader):
         if not medias.MEDIAS:
             return medias
         
-        for media in medias.MEDIAS:
+        music_medias = []
+                
+        for media in medias.MEDIAS[:]:
+
+            try:
             
-            if media.MEDIA.endswith('mp4'):
-                video = VideoFileClip(media.MEDIA)
-                audio = video.audio
-                music = f"{self.save_music_path}/{uuid4()}.mp3"
-                audio.write_audiofile(music, logger=None)
-                video.close()
-                audio.close()
+                if media.MEDIA.endswith('mp4'):
+
+                    with VideoFileClip(media.MEDIA) as video:
+                        with video.audio as audio:
+
+                            music = f"{self.save_music_path}/{uuid4()}.mp3"
+
+                            if not audio:
+                                if os.path.exists(media.MEDIA):
+                                    os.remove(media.MEDIA)
+                                continue
+
+                            audio.write_audiofile(music, logger=None)
+
+                    if os.path.exists(media.MEDIA):
+                        os.remove(media.MEDIA)
+
+                    media.MEDIA = music
+                    
+                else:
+
+                    if os.path.exists(media.MEDIA):
+                        os.remove(media.MEDIA)
+
+                    medias.MEDIAS.remove(media)
+            
+            except Exception as e: 
+
                 if os.path.exists(media.MEDIA):
                     os.remove(media.MEDIA)
-                media.MEDIA = music
+
+                medias.MEDIAS.remove(media)
 
         return medias
 
 
     async def download_video(self) -> MediasDownloaded:
+
         async with aiohttp.ClientSession() as session:
+
             async with session.post(url=self.__api_url, data=self.__data, headers=self.__headers) as response:
 
                 if response.status != 200:
@@ -172,30 +201,37 @@ class InstagramV3(BaseDownloader):
 
                     result = result.get('data')
                                                         
-                    urls = re.findall(self.__pattern, result)
+                    urls = re.findall(self.__vid_pattern, result)
+                    urls += list(map(lambda x: x[1], re.findall(self.__img_pattern, result)))
 
                     if not urls:
                         return MediaDownloaded(RESULT=None)
                                         
                     medias = MediasDownloaded()
                     medias.MEDIAS = []
+
+                    try:
                     
-                    for media in urls:
+                        for media in urls:
 
-                        async with session.get(media) as m:
+                            async with session.get(str(media)) as m:
 
-                            ext = m.headers.get('content-type').split("/")[-1]
-                            path = f"{self.save_video_path}/{uuid4()}.{ext}"
+                                ext = m.headers.get('content-type').split("/")[-1]
+                                if ext == "webp": 
+                                    ext = "jpg"
+                                path = f"{self.save_video_path}/{uuid4()}.{ext}"
 
-                            with open(path, "wb") as file:
-                                file.write(await m.read())
+                                with open(path, "wb") as file:
+                                    file.write(await m.read())
 
-                            media_obj = MediaDownloaded(
-                                MEDIA=path,
-                                RESULT=True
-                            )
+                                media_obj = MediaDownloaded(
+                                    MEDIA=path,
+                                    RESULT=True
+                                )
 
-                            medias.MEDIAS.append(media_obj)
+                                medias.MEDIAS.append(media_obj)
+                        
+                    except: pass
                     
                     if medias.MEDIAS:                            
                         return medias
