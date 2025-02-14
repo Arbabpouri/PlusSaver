@@ -30,6 +30,14 @@ async def send_media(medias: MediaDownloaded | MediasDownloaded, chat_id, url_se
     if isinstance(medias, MediaDownloaded):
         medias = MediasDownloaded(MEDIAS=[medias])
     
+    if not medias.MEDIAS:
+        await client.send_message(
+            entity=chat_id,
+            message=Strings.MEDIA_NOT_FOUND,
+            reply_to=reply_to
+        )
+        return
+    
     for media in medias.MEDIAS:
         if media.RESULT is True:
                 
@@ -270,6 +278,25 @@ class CallBackQueryHandlers(HandlerBase):
                     
                     await message.delete()
 
+                case data if data in (InlineButtonsData.DOWNLOAD_IG_MUSIC, InlineButtonsData.DOWNLOAD_IG_VIDEO):
+
+                    get_message = await event.get_message()
+                    
+                    find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
+                    url = find_url.message
+
+                    message = await event.edit(Strings.PLEASE_WAIT)
+                    is_video = True if data == InlineButtonsData.DOWNLOAD_IG_VIDEO else False
+            
+                    if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
+                        
+                        instagram_client = InstagramV3(url)
+
+                        media = await instagram_client.download_video() if is_video else await instagram_client.download_music()
+                        await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
+                    
+                    await message.delete()
+
 
         except Exception as e:
             print(e)
@@ -473,17 +500,7 @@ class NewMessageHandlers(HandlerBase):
 
         if match.is_instagram:
             
-            message = await event.reply(Strings.PLEASE_WAIT)
-            
-            if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
-                
-                # instagram_client = Instagram(url)
-                # instagram_client = InstagramV2(url)
-                instagram_client = InstagramV3(url)
-                medias = await instagram_client.download_media()
-                await send_media(medias=medias, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
-            
-            await message.delete()
+            await event.reply(Strings.SELECT, buttons=InlineButtons.IG_DL_SELECT)
                                 
         elif match.is_youtube:
             
@@ -534,6 +551,9 @@ class NewMessageHandlers(HandlerBase):
                 await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
+
+        else:
+            await event.reply(Strings.BAD_LINK)
 
 
 class NewMessageGetInformationsHandlers(HandlerBase):

@@ -40,7 +40,6 @@ class Strings:
     
     MEDIA_NOT_FOUND = "❌🔍 محتوایی پیدا نشد"
     MEDIA_GET_ERROR = "❌ مشکلی به وجود آمد, چند لحظه دیگر امتحان کنید"
-    MEDIA_GETED = "✅ Media Downloaded"
     UPLOADING = "📤"
     DOWNLOADING = "📥"
     PLEASE_WAIT = "⏳"
@@ -76,13 +75,13 @@ class Strings:
     
     
     @staticmethod
-    def media_geted(title: str, caption: str, download_url: str = None) -> str:
-        text = f"{Strings.MEDIA_GETED}\n"
+    def media_geted(title: str | None = None, caption: str | None = None, download_url: str = None) -> str:
+        text = ""
         if download_url:
             text += f"🔍 -> Download Media [Download Media]({download_url})! <- 🔍\n"
         text += (
-            f"📌 - Title : {title}\n"
-            f"📌 - caption : {caption}\n\n"
+            f"{f'{title}\n' if title else ''}"
+            f"{f'{caption}\n\n' if caption else ''}"
             f"🤖 Downloaded By [{BotConfig.BOT_USERNAME}](https://t.me/{BotConfig.BOT_USERNAME})"
         )
         return text

@@ -3,7 +3,7 @@ from telethon.events import NewMessage, CallbackQuery
 from modules import NewMessageHandlers, CallBackQueryHandlers, client, NewMessageGetInformationsHandlers
 from modules.handlers.rules import *
 from modules.database import defult_data, create_table
-from modules.regexs import Regexs
+
 
 
 def main():

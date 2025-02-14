@@ -1,10 +1,10 @@
-import html.parser
+from asyncio import sleep
+from uuid import uuid4
+from moviepy import VideoFileClip
 import aiohttp
 import json
 import re
-from asyncio import sleep
-from uuid import uuid4
-import html
+import os
 from .shcemas import MediaDownloaded, MediasDownloaded
 from .base import BaseDownloader
 
@@ -135,7 +135,33 @@ class InstagramV3(BaseDownloader):
 
         }
 
-    async def download_media(self) -> MediasDownloaded:
+
+    async def download_music(self) -> MediasDownloaded:
+        medias: MediasDownloaded = await self.download_video()
+        
+        if isinstance(medias, MediaDownloaded):
+            medias = MediasDownloaded(MEDIAS=[medias])
+
+        if not medias.MEDIAS:
+            return medias
+        
+        for media in medias.MEDIAS:
+            
+            if media.MEDIA.endswith('mp4'):
+                video = VideoFileClip(media.MEDIA)
+                audio = video.audio
+                music = f"{self.save_music_path}/{uuid4()}.mp3"
+                audio.write_audiofile(music, logger=None)
+                video.close()
+                audio.close()
+                if os.path.exists(media.MEDIA):
+                    os.remove(media.MEDIA)
+                media.MEDIA = music
+
+        return medias
+
+
+    async def download_video(self) -> MediasDownloaded:
         async with aiohttp.ClientSession() as session:
             async with session.post(url=self.__api_url, data=self.__data, headers=self.__headers) as response:
 
@@ -166,8 +192,6 @@ class InstagramV3(BaseDownloader):
 
                             media_obj = MediaDownloaded(
                                 MEDIA=path,
-                                TITLE="Instagram Media",
-                                CAPTION=None,
                                 RESULT=True
                             )
 
@@ -178,5 +202,3 @@ class InstagramV3(BaseDownloader):
         
         return MediaDownloaded(RESULT=None)
                 
-
-    
