@@ -536,8 +536,18 @@ class NewMessageHandlers(HandlerBase):
 
 
         if match.is_instagram:
+
+            message = await event.reply(Strings.PLEASE_WAIT)
             
-            await event.reply(Strings.SELECT, buttons=InlineButtons.IG_DL_SELECT)
+            if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
+                
+                instagram_client = InstagramV3(url)
+                media = await instagram_client.download_video()
+                await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
+            
+            await message.delete()
+            
+            # await event.reply(Strings.SELECT, buttons=InlineButtons.IG_DL_SELECT)
                                 
         elif match.is_youtube:
             
