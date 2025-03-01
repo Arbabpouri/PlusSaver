@@ -11,7 +11,7 @@ from asyncio import sleep
 import logging
 import os
 
-from modules.downloaders import Youtube, SoundCloud, Instagram, MediaDownloaded, Pinterest, TikTok, InstagramV2, InstagramV3, Spotify
+from modules.downloaders import Youtube, SoundCloud, Instagram, MediaDownloaded, Pinterest, TikTok, InstagramV2, InstagramV3, Spotify, InstagramV4
 from modules.downloaders.shcemas import MediasDownloaded, MediaDownloaded
 from config import Strings, BotConfig
 from modules.handlers.buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
@@ -540,12 +540,9 @@ class NewMessageHandlers(HandlerBase):
             message = await event.reply(Strings.PLEASE_WAIT)
             
             if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
-                
-                instagram_client = InstagramV3(url)
+
+                instagram_client = InstagramV4(url)
                 media = await instagram_client.download_video()
-                if isinstance(media, MediaDownloaded) and not media.RESULT:
-                    instagram_client = Instagram(url)
-                    media = await instagram_client.download_media()
                 await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
