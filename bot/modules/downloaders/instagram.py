@@ -124,8 +124,8 @@ class InstagramV3(BaseDownloader):
         self.__img_pattern = r'<a id="(.*?)" href="(.*?)" class="abutton is-success is-fullwidth  btn-premium mt-3" rel="nofollow" title="Download Image"'
     
         self.__data = {
-            'k_exp': '1731150262',
-            'k_token': '4f77b8698915bd674ecc440824a91d3810a774344d73144730e341e779a22dd8',
+            'k_exp': '1740768308',
+            'k_token': '29497fed40bf88b313de1db80f9063f6c0f4dc435c2c596f28c31a5dbfe6a8da',
             'q': str(self.__url),
             't': 'media',
             'lang': 'en',

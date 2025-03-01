@@ -543,6 +543,9 @@ class NewMessageHandlers(HandlerBase):
                 
                 instagram_client = InstagramV3(url)
                 media = await instagram_client.download_video()
+                if isinstance(media, MediaDownloaded) and not media.RESULT:
+                    instagram_client = Instagram(url)
+                    media = await instagram_client.download_media()
                 await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
