@@ -171,3 +171,7 @@ config.py
 
 # Ignoe Session file
 PlusSaverSession.session
+
+# Ignore log and test file
+log.txt
+test_code.py
