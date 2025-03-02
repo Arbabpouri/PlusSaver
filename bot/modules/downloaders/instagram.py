@@ -1,8 +1,6 @@
 from asyncio import sleep
 from uuid import uuid4
 from moviepy import VideoFileClip
-from bs4 import BeautifulSoup
-from urllib.parse import urlparse, parse_qs
 import aiohttp
 import json
 import re
