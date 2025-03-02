@@ -290,7 +290,7 @@ class InstagramV4(BaseDownloader):
                                 
                 all_medias = MediasDownloaded(MEDIAS=[])
 
-                for media in medias:
+                for media in medias[:10]:
 
                     try:
 
@@ -334,3 +334,4 @@ class InstagramV4(BaseDownloader):
                     return all_medias
         
         return MediaDownloaded(RESULT=None)
+    
