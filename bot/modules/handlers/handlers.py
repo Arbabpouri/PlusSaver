@@ -60,7 +60,7 @@ async def send_media(medias: MediaDownloaded | MediasDownloaded, chat_id, url_se
 
                     await client.send_message(chat_id, message=Strings.media_geted(media.TITLE, media.CAPTION, download_url=media.MEDIA), reply_to=reply_to, link_preview=False)
                     await message.delete()
-                    return
+                    continue
                 
                 await message.delete()
                 
