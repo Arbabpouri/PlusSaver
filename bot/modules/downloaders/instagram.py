@@ -4,7 +4,6 @@ from moviepy import VideoFileClip
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse, parse_qs
 import aiohttp
-import aiofiles
 import json
 import re
 import os
