@@ -1,7 +1,10 @@
 from asyncio import sleep
 from uuid import uuid4
 from moviepy import VideoFileClip
+from bs4 import BeautifulSoup
+from urllib.parse import urlparse, parse_qs
 import aiohttp
+import aiofiles
 import json
 import re
 import os
@@ -243,4 +246,94 @@ class InstagramV3(BaseDownloader):
                         return medias
         
         return MediaDownloaded(RESULT=None)
+
+
+class InstagramV4(BaseDownloader):
+
+    def __init__(self, url):
+        super().__init__(url)
+
+        self.__url = url
+        self.__api_url = f"https://api.instantdp.com/igdl"
+        self.__data = {
+            "url": str(self.__url)
+        }
+        self.__data = json.dumps(self.__data)
+        self.__header = {
+            "postman-token": "c93e617f-c2bd-47ad-b27b-a9770e4829d9",
+            "Host": "api.instantdp.com",
+            "Content-Type": "application/json",
+            "Content-Length": str(len(self.__data)),
+            "User-Agent": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36",
+        }
+        self.__header_media = {
+            "Host": "api.instantdp.com",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36",
+        }
+
+    async def download_video(self) -> MediaDownloaded | MediasDownloaded:
+
+        async with aiohttp.ClientSession() as session:
+
+            async with session.post(url=self.__api_url, headers=self.__header, data=self.__data) as response:
+    
+                if response.status != 200:
+                    return MediaDownloaded(RESULT=False)
                 
+                if result := await response.json():
+                    status = result.get('success', None)
+
+                    if not status:
+                        return MediaDownloaded(RESULT=None)
+            
+                medias = result.get("data", None)
+
+                if not medias:
+                    return MediaDownloaded()
+                                
+                all_medias = MediasDownloaded(MEDIAS=[])
+
+                for media in medias:
+
+                    try:
+
+                        async with aiohttp.ClientSession() as get_media:
+
+                            url = media.get('url', None)
+
+                            if url:
+
+                                async with get_media.get(url=str(url)) as media_geted:
+
+                                    if media_geted.status != 200:
+                                        continue
+
+                                    ext = media_geted.headers.get("Content-Type", None)
+
+                                    if not ext:
+
+                                        return MediaDownloaded()
+
+                                    if ext in ("application/octet-stream", "video/mp4"):
+                                        ext = ".mp4"
+                                    elif ext == "image/jpeg": 
+                                        ext = ".jpg"
+                                    else:
+                                        continue
+
+                                    path = f"{self.save_video_path}/{uuid4()}{ext}"
+
+                                    with open(path, "wb") as file:
+                                        file.write(await media_geted.read())
+
+                                    all_medias.MEDIAS.append(
+                                        MediaDownloaded(RESULT=True, MEDIA=path)
+                                    )
+
+                    except Exception as e:
+                        print(e)
+
+                if all_medias.MEDIAS:
+                    return all_medias
+        
+        return MediaDownloaded(RESULT=None)
