@@ -91,14 +91,14 @@ class Strings:
         if not download_url: # if media not downloaded
             title = None
             caption = None
-            
+
         text = ""
         if download_url:
             text += f"🔍 -> Download Media [Download Media]({download_url})! <- 🔍\n"
         text += (
             f"{f'{title}\n' if title else ''}"
             f"{f'{caption}\n\n' if caption else ''}"
-            f"🤖 Downloaded By [{BotConfig.BOT_USERNAME}](https://t.me/{BotConfig.BOT_USERNAME})"
+            f"⚡ Downloaded By [ربات همه چیز دانلودر](https://t.me/{BotConfig.BOT_USERNAME}) ⚡"
         )
         return text
 
