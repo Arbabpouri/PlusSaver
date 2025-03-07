@@ -87,6 +87,11 @@ class Strings:
     
     @staticmethod
     def media_geted(title: str | None = None, caption: str | None = None, download_url: str = None) -> str:
+
+        if not download_url: # if media not downloaded
+            title = None
+            caption = None
+            
         text = ""
         if download_url:
             text += f"🔍 -> Download Media [Download Media]({download_url})! <- 🔍\n"
