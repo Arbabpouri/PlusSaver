@@ -53,7 +53,7 @@ class Strings:
 
         "To start using the bot, please follow these steps:\n\n"
         
-        f"1. Visit the bot: [[همه چیز دانلودر]](https://t.me/{BotConfig.BOT_USERNAME})\n"
+        f"1. Visit the bot: [ربات همه چیز دانلودر](https://t.me/{BotConfig.BOT_USERNAME})\n"
         "2. Start the bot.\n"
         "3. Join the sponsor channels.\n\n"
 
