@@ -289,14 +289,19 @@ class InstagramV4(BaseDownloader):
                     return MediaDownloaded()
                                 
                 all_medias = MediasDownloaded(MEDIAS=[])
+                first_media_url = None
 
-                for media in medias[:10]:
+                for media in medias[:100]:
 
                     try:
 
+                        url = media.get('url', None)
+
+                        if url and str(url) == first_media_url:  # if media exist
+                            break
+                        
                         async with aiohttp.ClientSession() as get_media:
 
-                            url = media.get('url', None)
 
                             if url:
 
@@ -326,6 +331,10 @@ class InstagramV4(BaseDownloader):
                                     all_medias.MEDIAS.append(
                                         MediaDownloaded(RESULT=True, MEDIA=path)
                                     )
+
+                                    if not first_media_url:
+                                        first_media_url = str(url)
+
 
                     except Exception as e:
                         print(e)
