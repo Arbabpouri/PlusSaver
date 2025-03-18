@@ -1,10 +1,10 @@
-from asyncio import sleep
 from uuid import uuid4
 from moviepy import VideoFileClip
 import aiohttp
 import json
 import re
 import os
+import json
 from .shcemas import MediaDownloaded, MediasDownloaded
 from .base import BaseDownloader
 
@@ -240,6 +240,83 @@ class InstagramInstantdpSite(BaseDownloader):
         return MediaDownloaded(RESULT=None)
 
 
+class InstagramCodesterraSite(BaseDownloader):
+
+    def __init__(self, url):
+        super().__init__(url)
+
+        self.__api_url = "https://tooltik.imgtype.com/getVideoUrls"
+        self.__data = {"urls": [str(self.url)]}
+        self.__header = {
+            "Host": "tooltik.imgtype.com",
+            "Content-Type": "application/json",
+            "Content-Length": str(len(str(self.__data))),
+            "User-Agent": "PostmanRuntime/7.43.2"
+        }    
+
+    async def download_video(self):
+
+        try:
+        
+            async with aiohttp.ClientSession() as session:
+                
+                async with session.post(url=self.__api_url, headers=self.__header, data=json.dumps(self.__data)) as response:
+
+                    if response.status != 200:
+                        return MediaDownloaded()
+                    
+                    
+                    response = await response.json()
+                    response = response.get('videoUrls', None)
+                    if not response:
+                        return MediaDownloaded()
+                    
+                    medias = response.get('data', None)
+                    if not medias:
+                        return MediaDownloaded()
+
+                    medias_downloaded = MediasDownloaded(MEDIAS=[])
+                    
+                    for media in medias:
+
+                        if url := media.get('url', None):
+
+                            async with session.get(url=url) as media_geted:
+
+                                if media_geted.status != 200:
+                                    continue
+
+                                ext = media_geted.headers.get("Content-Type", None)
+
+                                if not ext:
+
+                                    return MediaDownloaded()
+
+                                if ext in ("application/octet-stream", "video/mp4"):
+                                    ext = ".mp4"
+                                elif ext == "image/jpeg": 
+                                    ext = ".jpg"
+                                else:
+                                    continue
+
+                                path = f"{self.save_video_path}/{uuid4()}{ext}"
+
+                                with open(path, "wb") as file:
+                                    file.write(await media_geted.read())
+
+                                medias_downloaded.MEDIAS.append(
+                                    MediaDownloaded(RESULT=True, MEDIA=path)
+                                )
+
+                    return medias_downloaded
+        
+        except Exception as e:
+            print("error in InstagramCodesterraSite class : ", e)
+            return MediaDownloaded(RESULT=False)
+
+        
+
+
 async def instagram_downloader(url: str):
 
     def check_result(media) -> bool:
@@ -253,6 +330,11 @@ async def instagram_downloader(url: str):
         return False
     
     media = await InstagramInstantdpSite(url=url).download_video()
+
+    if check_result(media=media):
+        return media
+    
+    media = await InstagramCodesterraSite(url=url).download_video()
 
     if check_result(media=media):
         return media
