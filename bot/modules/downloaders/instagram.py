@@ -343,4 +343,3 @@ async def instagram_downloader(url: str):
         return media
 
     return MediaDownloaded()
-
