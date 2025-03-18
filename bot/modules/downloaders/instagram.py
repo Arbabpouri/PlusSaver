@@ -313,9 +313,7 @@ class InstagramCodesterraSite(BaseDownloader):
         except Exception as e:
             print("error in InstagramCodesterraSite class : ", e)
             return MediaDownloaded(RESULT=False)
-
-        
-
+  
 
 async def instagram_downloader(url: str):
 
