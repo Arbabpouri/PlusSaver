@@ -11,7 +11,7 @@ from asyncio import sleep
 import logging
 import os
 
-from modules.downloaders import Youtube, SoundCloud, Instagram, MediaDownloaded, Pinterest, TikTok, InstagramV2, InstagramV3, Spotify, InstagramV4
+from modules.downloaders import Youtube, SoundCloud, Pinterest, TikTok, Spotify, instagram_downloader
 from modules.downloaders.shcemas import MediasDownloaded, MediaDownloaded
 from config import Strings, BotConfig
 from modules.handlers.buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
@@ -415,23 +415,23 @@ class CallBackQueryHandlers(HandlerBase):
                     
                     await message.delete()
 
-                case data if data in (InlineButtonsData.DOWNLOAD_IG_MUSIC, InlineButtonsData.DOWNLOAD_IG_VIDEO):
+                # case data if data in (InlineButtonsData.DOWNLOAD_IG_MUSIC, InlineButtonsData.DOWNLOAD_IG_VIDEO):
 
-                    get_message = await event.get_message()
+                #     get_message = await event.get_message()
                     
-                    find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
-                    url = find_url.message
+                #     find_url = await client.get_messages(event.chat_id, ids=get_message.reply_to.reply_to_msg_id)
+                #     url = find_url.message
 
-                    message = await event.edit(Strings.PLEASE_WAIT)
-                    is_video = True if data == InlineButtonsData.DOWNLOAD_IG_VIDEO else False
+                #     message = await event.edit(Strings.PLEASE_WAIT)
+                #     is_video = True if data == InlineButtonsData.DOWNLOAD_IG_VIDEO else False
             
-                    if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
-                        instagram_client = InstagramV3(str(url))
+                #     if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video)):
+                #         instagram_client = instagram_video(str(url))
 
-                        media = await instagram_client.download_video() if is_video else await instagram_client.download_music()
-                        await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
+                #         media = await instagram_client.download_video() if is_video else await instagram_client.download_music()
+                #         await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=get_message.reply_to.reply_to_msg_id, yt_inst_is_music=(not is_video))
                     
-                    await message.delete()
+                #     await message.delete()
         
         except Exception as e:
             print("error in callback handler, select media : ", e)
@@ -541,8 +541,7 @@ class NewMessageHandlers(HandlerBase):
             
             if not await check_and_send_media_from_db(url=url, chat_id=event.chat_id, reply_to=event.id):
 
-                instagram_client = InstagramV4(url)
-                media = await instagram_client.download_video()
+                media = await instagram_downloader(url)
                 await send_media(medias=media, chat_id=event.chat_id, url_sended=url, reply_to=event.id)
             
             await message.delete()
